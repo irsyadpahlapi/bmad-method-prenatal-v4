@@ -1,5 +1,9 @@
 // Pregnancy Calculator Script - BMAD Method Prenatal v4
 
+// Constants
+const AVERAGE_DAYS_PER_MONTH = 30.44;
+const PREGNANCY_DURATION_DAYS = 280;
+
 document.getElementById('pregnancyForm').addEventListener('submit', function(e) {
     e.preventDefault();
     calculatePregnancy();
@@ -27,7 +31,7 @@ function calculatePregnancy() {
         gestationalWeeks = result.weeks;
         gestationalDays = result.days;
         calculationInfo = result.info;
-    } else {
+    } else if (method === 'four-thirds') {
         const result = calculateFourThirds(lmpDate, today);
         dueDate = result.dueDate;
         gestationalWeeks = result.weeks;
@@ -89,8 +93,8 @@ function calculateFourThirds(lmpDate, today) {
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
     
     // Calculate months and remaining days
-    const monthsDiff = Math.floor(diffDays / 30.44); // Average days per month
-    const remainingDays = diffDays % 30.44;
+    const monthsDiff = Math.floor(diffDays / AVERAGE_DAYS_PER_MONTH);
+    const remainingDays = diffDays % AVERAGE_DAYS_PER_MONTH;
     
     // Calculate gestational weeks using 4 1/3 rule
     const weeksFromMonths = monthsDiff * 4.33;
@@ -99,9 +103,9 @@ function calculateFourThirds(lmpDate, today) {
     const weeks = Math.floor(totalWeeks);
     const days = Math.floor((totalWeeks - weeks) * 7);
 
-    // Due date: 280 days (40 weeks) from LMP
+    // Due date: PREGNANCY_DURATION_DAYS (40 weeks) from LMP
     const dueDate = new Date(lmpDate);
-    dueDate.setDate(dueDate.getDate() + 280);
+    dueDate.setDate(dueDate.getDate() + PREGNANCY_DURATION_DAYS);
 
     const info = `
         <p><strong>Metode 4 1/3:</strong></p>
