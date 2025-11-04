@@ -1,0 +1,301 @@
+# <!-- Powered by BMAD™ Core -->
+frontend_spec:
+  meta:
+    title: "Frontend Specification — Smart Prenatal Tracking App"
+    version: "0.1"
+    date: "2025-10-21"
+    authors:
+      - "otomatis (dari PRD.md + desain Beranda.png)"
+    language: "id"
+    source_md: ".bmad-core/docs/FRONTEND_SPEC.md"
+    generated_on: "2025-11-04"
+
+  ringkasan_singkat:
+    tujuan: "Menyediakan spesifikasi frontend untuk MVP (halaman Beranda + komponen inti) yang akan diimplementasikan menggunakan Next.js + TypeScript + Tailwind CSS (PWA-ready)."
+    ruang_lingkup: "Halaman Beranda (landing/dashboard), komponen UI, flows utama, kontrak API yang diperlukan frontend, aksesibilitas, performa, testing, dan acceptance criteria."
+
+  target_dan_platform:
+    platform_target: "Web responsif (desktop, tablet, mobile). PWA-ready (instalasi & offline caching dasar untuk dashboard dan halaman plan)."
+    tech_stack_rekomendasi:
+      - "Next.js + TypeScript + Tailwind CSS"
+      - "React Query / SWR untuk data fetching"
+      - "Workbox atau Next built-in for PWA"
+      - "Vercel atau Node.js host"
+
+  halaman_dan_routing_mvp:
+    routes:
+      - path: "/"
+        name: "Beranda"
+        description: "Hero, fitur, benefit list, CTA, testimonials, footer"
+      - path: "/auth/register"
+        name: "Register"
+        description: "Form registrasi (onboarding minimal)"
+      - path: "/auth/login"
+        name: "Login"
+        description: "Form login"
+      - path: "/onboarding"
+        name: "Onboarding"
+        description: "Pregnancy setup wizard (EDD, allergies, preferences)"
+      - path: "/dashboard"
+        name: "Dashboard"
+        description: "Ringkasan kehamilan (trimester, next reminder, daily checklist, quick actions)"
+      - path: "/generate"
+        name: "Generate Plan"
+        description: "Page/modal untuk generate nutrition plan (input dan hasil)"
+
+    catatan: "Untuk MVP awal fokuskan pada halaman Beranda statis dan komponen UI; data-driven render akan ditambahkan di sprint berikutnya."
+
+  layout_dan_design_tokens:
+    container:
+      max_width: "1100px"
+      horizontal_padding: "16px"
+
+    spacing_scale: [4, 8, 12, 16, 24, 32, 48]
+
+    colors:
+      primary: "#2563EB"
+      primary_description: "blue"
+      accent: "#0EA5A4"
+      accent_description: "teal"
+      bg: "#F3F6FB"
+      surface: "#FFFFFF"
+      neutral_muted: "#6B7280"
+
+    typography:
+      headline:
+        font: "Inter"
+        sizes: [48, 32, 24]
+      paragraph:
+        size: "16px"
+        line_height: "1.5"
+
+  komponen_ui:
+    - name: "Header"
+      props:
+        - "user? (optional)"
+        - "links: Link[]"
+      behavior: "Responsive nav; show login/cta when not auth"
+
+    - name: "Hero"
+      props:
+        - "title"
+        - "subtitle"
+        - "primaryCTA"
+        - "secondaryCTA"
+        - "heroImage"
+      behavior: "Responsive image (next/image), CTA focus"
+
+    - name: "Card"
+      description: "Generic card with header, body, footer actions"
+      reused_for:
+        - "Features"
+        - "Plan item"
+        - "Stats"
+
+    - name: "Buttons"
+      variants:
+        - "primary"
+        - "ghost"
+        - "outline"
+      accessibility:
+        - "aria-label"
+        - "focus state"
+
+    - name: "Checklist"
+      item_props:
+        - "label"
+        - "checked"
+        - "onToggle"
+      behavior: "Persist to local then sync to server"
+
+    - name: "PlanResult"
+      description: "Nutrition Plan display"
+      props:
+        - "date"
+        - "totalCalories"
+        - "meals: Meal[]"
+      actions:
+        - "Save plan"
+        - "Download PDF"
+        - "Request substitution"
+
+    - name: "Modal"
+      description: "Reusable modal for Generate Plan input and confirmation"
+
+  state_management_dan_data_fetching:
+    server_state: "React Query (recommended) atau SWR untuk server state, caching, optimistic updates untuk checklist toggle"
+    local_ui_state: "React useState/useReducer untuk forms dan modals"
+    persisted_storage: "localStorage untuk offline checklist cache; sync queue when online"
+
+  api_contracts:
+    note: "Endpoint names per PRD. All responses are JSON; use standard HTTP statuses."
+
+    endpoints:
+      - method: "POST"
+        path: "/api/auth/register"
+        request:
+          fields:
+            - "name"
+            - "email"
+            - "password"
+            - "edd? (optional)"
+            - "allergies?: string[] (optional)"
+            - "preferences?: string[] (optional)"
+        response:
+          status: 201
+          body:
+            - "id"
+            - "name"
+            - "email"
+            - "token"
+
+      - method: "POST"
+        path: "/api/auth/login"
+        request:
+          fields:
+            - "email"
+            - "password"
+        response:
+          status: 200
+          body:
+            - "token"
+            - "user"
+
+      - method: "GET"
+        path: "/api/pregnancy/:id"
+        response:
+          status: 200
+          body:
+            - "id"
+            - "user_id"
+            - "edd"
+            - "start_date"
+            - "trimester"
+
+      - method: "POST"
+        path: "/api/measurements"
+        request:
+          fields:
+            - "pregnancy_id"
+            - "date"
+            - "weight"
+            - "notes? (optional)"
+        response:
+          status: 201
+          body: "created measurement"
+
+      - method: "GET"
+        path: "/api/food-items"
+        response:
+          status: 200
+          body: "Array of { id, name, calories, protein, fat, carbs, vitamins }"
+
+      - method: "POST"
+        path: "/api/nutrition/generate"
+        request:
+          fields:
+            - "pregnancy_id"
+            - "date"
+            - "preferences? (optional)"
+            - "allergies? (optional)"
+        response:
+          status: 200
+          body:
+            - "plan_id"
+            - "pregnancy_id"
+            - "date"
+            - "total_calories"
+            - "meals: [{name, calories, portions, notes}]"
+
+  accessibility:
+    wcag_baseline: "Aim AA contrast and keyboard navigability"
+    semantic_markup:
+      - "Use <header>, <main>, <nav>, <section>, <button>, <form>"
+      - "ARIA where needed"
+    focus_management: "When opening modal set focus to first input and trap focus"
+    interactive_elements: "Buttons & links must have discernible labels and 44x44px tappable targets on mobile"
+
+  performance_dan_seo:
+    ssr: "SSR for landing/hero for SEO (Next.js getStaticProps for marketing content)"
+    image_optimization: "Lazy load heavy images and use next/image with proper sizes and remotePattern if external"
+    css_optimization: "Critical CSS via Tailwind JIT; keep JS bundle small; defer analytics"
+
+  pwa_dan_offline:
+    service_worker: "Next/PWA plugin to cache dashboard and last generated plan for offline view"
+    offline_fallback: "Allow checklist toggling offline and queue sync"
+
+  internationalization:
+    default_language: "Bahasa Indonesia"
+    approach: "Design strings via i18next or Next.js i18n routing for future EN support"
+
+  testing_strategy:
+    unit_tests:
+      framework: "Jest + React Testing Library"
+      scope: "Components (Button, Hero, Checklist)"
+
+    integration_tests:
+      tools: "msw (mock service worker)"
+      scope: "API flows (register/login -> onboarding -> generate sample plan)"
+
+    e2e_tests:
+      framework: "Playwright or Cypress"
+      scope: "Main flows (onboarding -> generate -> view plan) on staging"
+
+  acceptance_criteria:
+    - id: "AC-UI-001"
+      description: "Homepage renders hero, CTA buttons, feature cards, and four-number benefits consistent with provided design"
+
+    - id: "AC-UI-002"
+      description: "Buttons and links accessible via keyboard; aria-labels present for interactive controls"
+
+    - id: "AC-UI-003"
+      description: "Generate Plan modal opens and submits to `/api/nutrition/generate` (integration stub) and displays returned meals"
+
+    - id: "AC-UI-004"
+      description: "Checklist toggles persist locally and reflect UI state after page reload"
+
+  assets_dan_images:
+    hero_artwork: "Provide 1x, 2x, and web-optimized (webp) versions"
+    icons: "Use an icon set (Heroicons or similar) as React components"
+    fonts: "Inter or system font stack; include variable font if available"
+
+  deliverables_dan_file_layout:
+    recommended_structure:
+      - path: "/components"
+        description: "UI atoms/molecules"
+      - path: "/pages"
+        description: "Next.js routes"
+      - path: "/styles"
+        description: "Tailwind config / global css"
+      - path: "/lib"
+        description: "API clients, hooks"
+      - path: "/public"
+        description: "Images, icons"
+
+  kpi_instrumentation:
+    metrics_to_track:
+      - "Onboarding completion"
+      - "Generate-plan clicks"
+      - "Daily checklist completions"
+      - "DAU/MAU"
+    analytics_tools: "Plausible / PostHog / GA4 with disable for privacy mode"
+
+  timeline_frontend_tasks:
+    - week: 1
+      tasks: "Setup repo + design tokens + homepage static implementation (SSR for hero)"
+    - week: 2
+      tasks: "Auth pages + onboarding skeleton + measurements UI"
+    - week: 3
+      tasks: "Implement planner UI + API integration (stubs) + local caching"
+    - week: 4
+      tasks: "Reminders UI + PWA + testing + polish"
+
+  handoff_notes:
+    - "Provide sample API JSON payloads for each endpoint (use PRD examples)"
+    - "Provide Figma link or design tokens (colors/spacing/typography) before implementation"
+    - "Mark components intended to be purely presentational vs data-connected"
+
+  next_steps_options:
+    - "Generate the front-end scaffold (Next.js + Tailwind) with the folder structure above"
+    - "Create component ticket list (user stories) and break down into issues"
+    - "Export a Figma starter file or provide CSS/Tailwind token mappings"

@@ -1,0 +1,232 @@
+# <!-- Powered by BMAD™ Core -->
+sitemap:
+  meta:
+    title: "Sitemap — Smart Prenatal Tracking App"
+    version: "0.1"
+    created_from: ".bmad-core/docs/PRD.md"
+    source_md: ".bmad-core/docs/SITEMAP.md"
+    generated_on: "2025-11-04"
+
+  public_user_facing:
+    - path: "/"
+      name: "Landing / Marketing"
+      description: "Landing page (opsional)"
+      priority: "medium"
+
+    - path: "/auth/register"
+      name: "Register"
+      description: "Registrasi (onboarding: name, email, password, EDD, allergies, preferences)"
+      priority: "high"
+      changefreq: "monthly"
+
+    - path: "/auth/login"
+      name: "Login"
+      description: "Login"
+      priority: "high"
+      changefreq: "monthly"
+
+    - path: "/onboarding"
+      name: "Onboarding"
+      description: "Pregnancy setup wizard (create pregnancy record)"
+      priority: "high"
+      changefreq: "monthly"
+
+    - path: "/dashboard"
+      name: "Dashboard"
+      description: "User Dashboard (summary: trimester, next reminder, daily checklist)"
+      priority: "high"
+      sitemap_priority: "1.0"
+      changefreq: "daily"
+
+    - path: "/generate"
+      name: "Generate Plan"
+      description: "Generate nutrition plan (trigger UI untuk POST /api/nutrition/generate)"
+      priority: "high"
+      sitemap_priority: "0.9"
+
+    - path: "/nutrition/:date"
+      name: "Nutrition Plan Detail"
+      description: "Nutrition plan detail untuk tanggal tertentu"
+      priority: "high"
+      sitemap_priority: "0.9"
+      changefreq: "daily"
+
+    - path: "/measurements"
+      name: "Measurements History"
+      description: "Measurements history"
+      priority: "high"
+      sitemap_priority: "0.7"
+
+    - path: "/measurements/new"
+      name: "Add Measurement"
+      description: "Tambah measurement (date, weight, notes)"
+      priority: "high"
+
+    - path: "/profile"
+      name: "Profile"
+      description: "User profile & pregnancy settings (edit EDD, allergies, preferences)"
+      priority: "medium"
+
+    - path: "/notifications"
+      name: "Notifications"
+      description: "Reminder settings (local/web push preferences)"
+      priority: "medium"
+
+    - path: "/help"
+      name: "Help"
+      description: "Health disclaimers & sumber"
+      priority: "low"
+
+    - path: "/faq"
+      name: "FAQ"
+      description: "Frequently Asked Questions"
+      priority: "low"
+
+  admin_clinical:
+    - path: "/admin"
+      name: "Admin Dashboard"
+      description: "Admin dashboard / summary (total users, plans generated)"
+      priority: "medium"
+      sitemap_priority: "0.6"
+      changefreq: "weekly"
+
+    - path: "/admin/patients"
+      name: "Patient List"
+      description: "List patient pregnancies (view/edit)"
+      priority: "medium"
+
+    - path: "/admin/patients/:id"
+      name: "Patient Detail"
+      description: "Patient detail & measurements"
+      priority: "medium"
+
+    - path: "/admin/food-items"
+      name: "Food Items Management"
+      description: "Manage food database (CRUD)"
+      priority: "medium"
+
+    - path: "/admin/nutrition"
+      name: "Nutrition Plans Management"
+      description: "Nutrition plans management / audit"
+      priority: "medium"
+
+    - path: "/admin/settings"
+      name: "Admin Settings"
+      description: "App-wide settings (sources, reminders config)"
+      priority: "medium"
+
+  static_legal:
+    - path: "/terms"
+      name: "Terms of Service"
+      description: "Terms and conditions"
+      priority: "low"
+
+    - path: "/privacy"
+      name: "Privacy Policy"
+      description: "Privacy policy"
+      priority: "low"
+
+    - path: "/about"
+      name: "About"
+      description: "About the app"
+      priority: "low"
+
+  api_endpoints_mvp:
+    auth:
+      - method: "POST"
+        path: "/api/auth/register"
+        description: "Register user"
+        priority: "high"
+
+      - method: "POST"
+        path: "/api/auth/login"
+        description: "Login"
+        priority: "high"
+
+    pregnancy:
+      - method: "GET"
+        path: "/api/pregnancy/:id"
+        description: "Get pregnancy details"
+        priority: "high"
+
+    measurements:
+      - method: "POST"
+        path: "/api/measurements"
+        description: "Create measurement"
+        priority: "high"
+
+      - method: "GET"
+        path: "/api/measurements?pregId=.."
+        description: "List measurements"
+        priority: "high"
+
+    food_items:
+      - method: "GET"
+        path: "/api/food-items"
+        description: "List food items (seed DB)"
+        priority: "high"
+
+      - method: "POST"
+        path: "/api/food-items"
+        description: "Create food item (admin)"
+        priority: "medium"
+
+    nutrition:
+      - method: "POST"
+        path: "/api/nutrition/generate"
+        description: "Generate nutrition plan (rule-based)"
+        priority: "high"
+
+      - method: "GET"
+        path: "/api/nutrition/:pregId?date="
+        description: "Retrieve saved plan"
+        priority: "high"
+
+    notifications:
+      - method: "POST"
+        path: "/api/notifications/subscribe"
+        description: "Subscribe to reminders (optional)"
+        priority: "medium"
+
+  routing_notes:
+    high_priority_mvp:
+      - "/auth/*"
+      - "/onboarding"
+      - "/dashboard"
+      - "/generate"
+      - "/nutrition/:date"
+      - "/measurements endpoints"
+
+    deferred_to_next_sprint:
+      - "Admin routes untuk manajemen food DB"
+      - "Review plan dapat ditunda"
+
+    pwa_considerations:
+      - "Rancang PWA-friendly routing"
+      - "Pertimbangkan caching offline untuk /dashboard dan /nutrition/:date"
+
+  sitemap_metadata:
+    changefreq:
+      daily:
+        - "/dashboard"
+        - "/nutrition/:date"
+      monthly:
+        - "/auth/*"
+        - "/onboarding"
+      weekly:
+        - "/admin pages"
+
+    priority:
+      "1.0":
+        - "/dashboard"
+      "0.9":
+        - "/generate"
+        - "/nutrition"
+      "0.7":
+        - "/measurements"
+      "0.6":
+        - "/admin"
+
+  notes:
+    - "File ini dibuat secara otomatis dari PRD.md"
+    - "Dapat di-commit ke git, export ke XML/JSON, atau disesuaikan untuk i18n"

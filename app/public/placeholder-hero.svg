@@ -1,0 +1,55 @@
+<svg width="600" height="400" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#E0F2FE;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#DBEAFE;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="personGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#60A5FA;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#3B82F6;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#F87171;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#EF4444;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="600" height="400" fill="url(#bgGrad)"/>
+  
+  <!-- Decorative circles -->
+  <circle cx="500" cy="80" r="40" fill="#BFDBFE" opacity="0.3"/>
+  <circle cx="100" cy="320" r="60" fill="#BFDBFE" opacity="0.2"/>
+  <circle cx="520" cy="350" r="30" fill="#BFDBFE" opacity="0.4"/>
+  
+  <!-- Person silhouette (pregnant woman) -->
+  <ellipse cx="300" cy="380" rx="80" ry="20" fill="#93C5FD" opacity="0.3"/>
+  <circle cx="300" cy="180" r="35" fill="url(#personGrad)"/>
+  <ellipse cx="300" cy="280" rx="70" ry="90" fill="url(#personGrad)"/>
+  <rect x="260" y="220" width="20" height="100" rx="10" fill="url(#personGrad)"/>
+  <rect x="320" y="220" width="20" height="100" rx="10" fill="url(#personGrad)"/>
+  
+  <!-- Baby bump highlight -->
+  <ellipse cx="300" cy="260" rx="50" ry="60" fill="#60A5FA" opacity="0.3"/>
+  
+  <!-- Heart icon -->
+  <path d="M 280 240 C 280 235, 285 230, 290 230 C 292 230, 295 231, 297 233 C 299 231, 302 230, 304 230 C 309 230, 314 235, 314 240 C 314 250, 297 260, 297 260 C 297 260, 280 250, 280 240 Z" fill="url(#heartGrad)"/>
+  
+  <!-- Plus icon (medical) -->
+  <g transform="translate(420, 150)">
+    <rect x="-3" y="-15" width="6" height="30" rx="2" fill="#3B82F6"/>
+    <rect x="-15" y="-3" width="30" height="6" rx="2" fill="#3B82F6"/>
+  </g>
+  
+  <!-- Checkmark -->
+  <g transform="translate(150, 120)">
+    <circle r="20" fill="#10B981" opacity="0.2"/>
+    <path d="M -8 0 L -3 5 L 8 -6" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+  
+  <!-- Text -->
+  <text x="300" y="50" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#1E40AF" text-anchor="middle">
+    Prenatal Care
+  </text>
+</svg>

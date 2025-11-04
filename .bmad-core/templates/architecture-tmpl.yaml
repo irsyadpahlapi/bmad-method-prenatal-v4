@@ -1,0 +1,748 @@
+# <!-- Powered by BMAD™ Core -->
+architecture:
+  meta:
+    title: "Smart Prenatal Tracking App"
+    version: "0.1"
+    date: "2025-10-21"
+    authors:
+      - "otomatis (dari PRD.md + FRONTEND_SPEC.md)"
+    language: "id"
+    source_md: ".bmad-core/docs/ARCHITECTURE.md"
+    generated_on: "2025-11-04"
+
+  introduction:
+    purpose: "Dokumen ini merangkum arsitektur teknis tingkat tinggi untuk MVP Smart Prenatal Tracking App. Tujuan: memberi panduan implementasi untuk frontend (Next.js) dan backend (Next API / Node.js), pola integrasi AI opsional, data flow, deployment, dan kekhawatiran keamanan & monitoring."
+    starter_template: "N/A"
+    changelog:
+      - date: "2025-10-21"
+        version: "0.1"
+        description: "Arsitektur awal MVP"
+        author: "otomatis"
+
+  high_level_architecture:
+    technical_summary: "Smart Prenatal Tracking App menggunakan arsitektur monolitik modular dengan Next.js untuk frontend dan backend API. Sistem terdiri dari frontend PWA, backend REST API (Next.js API routes atau Node/Express), database relasional (PostgreSQL untuk produksi, SQLite untuk development), background worker untuk reminders dan scheduled jobs, serta integrasi opsional dengan LLM service (OpenAI) untuk augmentation fitur nutrisi."
+
+    architectural_style: "Monolitik Modular dengan komponen terpisah"
+    repository_structure: "Mono-repo (single repository dengan frontend dan backend packages)"
+    service_architecture: "Single node API + managed database + background worker pool"
+
+    high_level_overview: |
+      Pengguna (browser / PWA) → Frontend (Next.js + TypeScript + Tailwind)
+      Frontend berbicara ke Backend API (Next.js API routes atau Node/Express) untuk operasi CRUD dan planner
+      Backend mengakses Database (prototype: SQLite/JSON; prod: PostgreSQL)
+      Background worker / scheduled job (cron) untuk reminder, cleanup, dan job LLM (opsional)
+      Optional: LLM service (OpenAI) untuk augmentation (penjelasan rekomendasi)
+      Notifikasi: Push (browser / FCM) atau fallback email/SMS via provider (SendGrid/Twilio)
+
+    system_diagram: |
+      [User Browser / PWA]
+               |
+               v
+        [Next.js Frontend]  <-- CDN (static assets)
+               |
+       REST/JSON | GraphQL
+               v
+        [Backend API (Next/Node)]
+          |      |       \
+          |      |        \---> [LLM Service (OpenAI)] (optional)
+          |      v
+          |   [Background Worker / Scheduler]
+          v
+      [Database: SQLite (dev) / PostgreSQL (prod)]
+          |
+          v
+      [Storage: object store for images, PDFs] (S3)
+
+    architectural_patterns:
+      - pattern_name: "Monolithic Modular Architecture"
+        description: "Single deployment dengan komponen internal terstruktur modular"
+        rationale: "Cocok untuk MVP dengan tim kecil; mudah di-deploy dan di-maintain; bisa di-refactor ke microservices jika diperlukan"
+
+      - pattern_name: "Repository Pattern"
+        description: "Abstraksi data access logic dari business logic"
+        rationale: "Memudahkan testing dan migrasi database di masa depan"
+
+      - pattern_name: "REST API"
+        description: "Komunikasi client-server via REST endpoints"
+        rationale: "Standar industri, mudah diintegrasikan, support untuk PWA dan mobile apps"
+
+      - pattern_name: "Background Job Processing"
+        description: "Async processing untuk reminders dan scheduled tasks"
+        rationale: "Menghindari blocking user requests; skalabilitas untuk notifikasi batch"
+
+  tech_stack:
+    cloud_infrastructure:
+      provider: "Vercel / Cloud Run / ECS (fleksibel)"
+      key_services:
+        - "Vercel Serverless Functions atau Cloud Run untuk backend API"
+        - "S3 / GCS untuk object storage (images, PDFs)"
+        - "Redis untuk queue management (BullMQ)"
+        - "PostgreSQL managed database"
+      deployment_regions: "Single region (untuk MVP; multi-region untuk scale)"
+
+    technology_stack_table:
+      - category: "Language"
+        technology: "TypeScript"
+        version: "5.3.3"
+        purpose: "Primary development language untuk frontend dan backend"
+        rationale: "Strong typing, excellent tooling, code sharing antara frontend-backend"
+
+      - category: "Runtime"
+        technology: "Node.js"
+        version: "20.11.0 LTS"
+        purpose: "JavaScript runtime"
+        rationale: "LTS version, stable performance, wide ecosystem"
+
+      - category: "Frontend Framework"
+        technology: "Next.js"
+        version: "14.x"
+        purpose: "React framework untuk SSG/SSR/CSR"
+        rationale: "Hybrid rendering, built-in routing, API routes, PWA support"
+
+      - category: "UI Library"
+        technology: "React"
+        version: "18.x"
+        purpose: "Component library"
+        rationale: "Industry standard, rich ecosystem"
+
+      - category: "CSS Framework"
+        technology: "Tailwind CSS"
+        version: "3.x"
+        purpose: "Utility-first CSS framework"
+        rationale: "Rapid UI development, responsive design, small bundle size"
+
+      - category: "Backend Framework"
+        technology: "Next.js API routes / Express"
+        version: "Next.js 14.x / Express 4.x"
+        purpose: "API server"
+        rationale: "Next.js API routes untuk simplicity; Express jika butuh standalone backend"
+
+      - category: "Database (Development)"
+        technology: "SQLite"
+        version: "3.x"
+        purpose: "Local database untuk development"
+        rationale: "Zero-config, file-based, quick prototyping"
+
+      - category: "Database (Production)"
+        technology: "PostgreSQL"
+        version: "15.x"
+        purpose: "Relational database untuk production"
+        rationale: "ACID compliance, relational integrity, mature ecosystem"
+
+      - category: "ORM"
+        technology: "Prisma / TypeORM"
+        version: "Prisma 5.x / TypeORM 0.3.x"
+        purpose: "Database ORM dan migrations"
+        rationale: "Type-safe queries, migration support, schema management"
+
+      - category: "Authentication"
+        technology: "NextAuth / JWT"
+        version: "NextAuth 4.x"
+        purpose: "User authentication"
+        rationale: "Easy integration dengan Next.js, support multiple providers"
+
+      - category: "Background Jobs"
+        technology: "BullMQ"
+        version: "4.x"
+        purpose: "Job queue untuk reminders dan scheduled tasks"
+        rationale: "Redis-backed, reliable, good monitoring"
+
+      - category: "Cache/Queue"
+        technology: "Redis"
+        version: "7.x"
+        purpose: "Caching dan message queue"
+        rationale: "In-memory performance, job queue support"
+
+      - category: "Object Storage"
+        technology: "AWS S3 / Google Cloud Storage"
+        version: "Latest SDK"
+        purpose: "Storage untuk images dan PDF exports"
+        rationale: "Scalable, durable, cost-effective"
+
+      - category: "AI/LLM (Optional)"
+        technology: "OpenAI API"
+        version: "4.x SDK"
+        purpose: "Augmentation untuk nutrition explanations"
+        rationale: "Best-in-class language model, API simple"
+
+      - category: "Notifications"
+        technology: "SendGrid / Twilio"
+        version: "Latest SDK"
+        purpose: "Email dan SMS notifications"
+        rationale: "Reliable delivery, easy integration"
+
+      - category: "Linting"
+        technology: "ESLint"
+        version: "8.x"
+        purpose: "Code quality dan style enforcement"
+        rationale: "Industry standard untuk TypeScript/JavaScript"
+
+      - category: "Testing (Unit)"
+        technology: "Jest / Vitest"
+        version: "Jest 29.x / Vitest 1.x"
+        purpose: "Unit testing"
+        rationale: "Fast, good TypeScript support"
+
+      - category: "Testing (E2E)"
+        technology: "Playwright / Cypress"
+        version: "Playwright 1.x"
+        purpose: "End-to-end testing"
+        rationale: "Multi-browser support, reliable"
+
+      - category: "CI/CD"
+        technology: "GitHub Actions / Vercel CI"
+        version: "Latest"
+        purpose: "Continuous integration dan deployment"
+        rationale: "Native GitHub integration, simple configuration"
+
+  data_models:
+    users:
+      purpose: "Menyimpan informasi pengguna yang terdaftar"
+      attributes:
+        - name: "id"
+          type: "UUID / Integer"
+          description: "Primary key"
+        - name: "name"
+          type: "String"
+          description: "Nama lengkap pengguna"
+        - name: "email"
+          type: "String (unique)"
+          description: "Email untuk login"
+        - name: "password_hash"
+          type: "String"
+          description: "Hashed password (bcrypt)"
+        - name: "created_at"
+          type: "Timestamp"
+          description: "Waktu pendaftaran"
+      relationships:
+        - "One-to-Many dengan pregnancies"
+        - "One-to-Many dengan notifications"
+
+    pregnancies:
+      purpose: "Menyimpan data kehamilan pengguna"
+      attributes:
+        - name: "id"
+          type: "UUID / Integer"
+          description: "Primary key"
+        - name: "user_id"
+          type: "UUID / Integer (FK)"
+          description: "Foreign key ke users"
+        - name: "edd"
+          type: "Date"
+          description: "Estimated Due Date"
+        - name: "start_date"
+          type: "Date"
+          description: "Tanggal mulai kehamilan (LMP)"
+        - name: "trimester"
+          type: "Integer (1-3)"
+          description: "Trimester saat ini (calculated)"
+        - name: "metadata"
+          type: "JSON"
+          description: "Allergies, preferences, dll"
+      relationships:
+        - "Many-to-One dengan users"
+        - "One-to-Many dengan measurements"
+        - "One-to-Many dengan nutrition_plans"
+        - "One-to-Many dengan reminders"
+
+    measurements:
+      purpose: "Menyimpan measurement harian (berat badan, dll)"
+      attributes:
+        - name: "id"
+          type: "UUID / Integer"
+          description: "Primary key"
+        - name: "pregnancy_id"
+          type: "UUID / Integer (FK)"
+          description: "Foreign key ke pregnancies"
+        - name: "date"
+          type: "Date"
+          description: "Tanggal pengukuran"
+        - name: "weight"
+          type: "Float"
+          description: "Berat badan (kg)"
+        - name: "notes"
+          type: "Text (optional)"
+          description: "Catatan tambahan"
+        - name: "created_at"
+          type: "Timestamp"
+          description: "Waktu entry dibuat"
+      relationships:
+        - "Many-to-One dengan pregnancies"
+
+    food_items:
+      purpose: "Database makanan dengan informasi nutrisi"
+      attributes:
+        - name: "id"
+          type: "UUID / Integer"
+          description: "Primary key"
+        - name: "name"
+          type: "String"
+          description: "Nama makanan"
+        - name: "calories"
+          type: "Float"
+          description: "Kalori per serving"
+        - name: "protein"
+          type: "Float"
+          description: "Protein (g)"
+        - name: "fat"
+          type: "Float"
+          description: "Fat (g)"
+        - name: "carbs"
+          type: "Float"
+          description: "Carbohydrates (g)"
+        - name: "vitamins_json"
+          type: "JSON"
+          description: "Vitamin dan mineral content"
+      relationships:
+        - "Referenced oleh nutrition_plans (via meals JSON)"
+
+    nutrition_plans:
+      purpose: "Menyimpan rencana makan harian yang di-generate"
+      attributes:
+        - name: "id"
+          type: "UUID / Integer"
+          description: "Primary key"
+        - name: "pregnancy_id"
+          type: "UUID / Integer (FK)"
+          description: "Foreign key ke pregnancies"
+        - name: "date"
+          type: "Date"
+          description: "Tanggal rencana makan"
+        - name: "meals_json"
+          type: "JSON"
+          description: "Array of meals dengan food_items dan portions"
+        - name: "total_calories"
+          type: "Float"
+          description: "Total kalori harian"
+        - name: "created_at"
+          type: "Timestamp"
+          description: "Waktu plan di-generate"
+      relationships:
+        - "Many-to-One dengan pregnancies"
+
+    reminders:
+      purpose: "Menyimpan scheduled reminders untuk pengguna"
+      attributes:
+        - name: "id"
+          type: "UUID / Integer"
+          description: "Primary key"
+        - name: "pregnancy_id"
+          type: "UUID / Integer (FK)"
+          description: "Foreign key ke pregnancies"
+        - name: "type"
+          type: "Enum (vitamin, checklist, appointment)"
+          description: "Tipe reminder"
+        - name: "scheduled_at"
+          type: "Timestamp"
+          description: "Waktu reminder dijadwalkan"
+        - name: "status"
+          type: "Enum (pending, sent, failed)"
+          description: "Status pengiriman"
+      relationships:
+        - "Many-to-One dengan pregnancies"
+
+    notifications:
+      purpose: "Log notifikasi yang dikirim ke pengguna"
+      attributes:
+        - name: "id"
+          type: "UUID / Integer"
+          description: "Primary key"
+        - name: "user_id"
+          type: "UUID / Integer (FK)"
+          description: "Foreign key ke users"
+        - name: "channel"
+          type: "Enum (push, email, sms)"
+          description: "Channel notifikasi"
+        - name: "payload_json"
+          type: "JSON"
+          description: "Notification payload"
+        - name: "status"
+          type: "Enum (sent, failed)"
+          description: "Status pengiriman"
+      relationships:
+        - "Many-to-One dengan users"
+
+  components:
+    frontend:
+      responsibility: "User interface, rendering, PWA functionality, offline support"
+      key_interfaces:
+        - "HTTP REST calls ke Backend API"
+        - "Browser Push API untuk notifications"
+        - "Service Worker untuk offline caching"
+      dependencies:
+        - "Backend API untuk semua data operations"
+        - "CDN untuk static assets"
+      technology_stack: "Next.js 14.x + React 18.x + Tailwind CSS + TypeScript"
+      details: |
+        - Rendering: Hybrid (SSG for landing page, CSR/SSR untuk dashboard)
+        - PWA: Service worker untuk cache dashboard & nutrition plans
+        - State management: React Query / SWR untuk data fetching
+        - Local storage: Checklist offline support
+        - Responsive: Mobile-first design dengan Tailwind
+
+    backend_api:
+      responsibility: "Business logic, data persistence, authentication, API endpoints"
+      key_interfaces:
+        - "REST API endpoints: /api/auth, /api/pregnancy, /api/measurements, /api/nutrition"
+        - "Internal interface ke Rule-based Planner module"
+        - "External API calls (LLM, SendGrid, Storage)"
+      dependencies:
+        - "Database (PostgreSQL)"
+        - "Rule-based Planner module"
+        - "Redis untuk job queue"
+        - "External services (optional LLM, notifications, storage)"
+      technology_stack: "Next.js API routes atau Node.js + Express + TypeScript"
+      details: |
+        - Auth: JWT atau NextAuth untuk session management
+        - Endpoints: CRUD untuk semua entities
+        - Planner wrapper: Calls rule-based nutrition engine
+        - Transactional writes dengan audit logging
+
+    rule_based_planner:
+      responsibility: "Core nutrition calculation engine (rule-based, deterministic)"
+      key_interfaces:
+        - "Function: generatePlan(pregnancy, preferences, date) → NutritionPlan"
+      dependencies:
+        - "Configuration file (JSON/YAML) untuk trimester rules dan macro ratios"
+        - "Food database untuk meal selection"
+      technology_stack: "Pure TypeScript module"
+      details: |
+        - Input: pregnancy info (trimester), allergies, preferences, target date
+        - Output: meals array dengan food items + portions, total_calories
+        - Rule table: trimester calorie additions (200-300-450 kcal), macro distribution
+        - Deterministic: same input → same output (reproducible)
+        - Unit testable dengan fixtures
+
+    background_worker:
+      responsibility: "Async job processing: reminders, cleanup, LLM batch jobs, scheduled exports"
+      key_interfaces:
+        - "Job queue (BullMQ) untuk task scheduling"
+        - "Notification services untuk sending reminders"
+      dependencies:
+        - "Redis untuk queue management"
+        - "Database untuk reading reminder schedules"
+        - "External notification providers (SendGrid, Twilio, Push service)"
+      technology_stack: "Node.js + BullMQ + Redis"
+      details: |
+        - Scheduled jobs: daily reminders at configured times
+        - Queue workers: process notification dispatch, cleanup old data
+        - Optional LLM jobs: batch-generate explanations untuk nutrition plans
+        - Monitoring: job success/failure metrics
+
+    database:
+      responsibility: "Data persistence, transactional integrity, relational queries"
+      key_interfaces:
+        - "SQL queries via ORM (Prisma/TypeORM)"
+      dependencies: "None (managed service)"
+      technology_stack: "PostgreSQL 15.x (production), SQLite 3.x (development)"
+      details: |
+        - Schema: normalized relational model
+        - Indexes: pada user_id, pregnancy_id, date columns
+        - Migrations: managed via Prisma/TypeORM
+        - Backups: nightly automated backups
+
+    object_storage:
+      responsibility: "Storage untuk user-uploaded images dan exported PDF reports"
+      key_interfaces:
+        - "S3-compatible API (putObject, getObject)"
+      dependencies: "None"
+      technology_stack: "AWS S3 / Google Cloud Storage"
+      details: |
+        - Bucket structure: organized by user_id/pregnancy_id
+        - Access: presigned URLs untuk secure download
+        - Lifecycle: auto-delete old exports after 30 days
+
+  external_apis:
+    openai:
+      purpose: "Optional LLM integration untuk nutrition plan explanations dan substitutions"
+      documentation: "https://platform.openai.com/docs/api-reference"
+      base_url: "https://api.openai.com/v1"
+      authentication: "API Key (Bearer token)"
+      rate_limits: "Tier-based (check quota)"
+      key_endpoints:
+        - method: "POST"
+          path: "/chat/completions"
+          purpose: "Generate explanation text untuk nutrition recommendations"
+      integration_notes: |
+        - Cache LLM responses untuk same input
+        - Fallback: jika API down, return plan tanpa augmentation
+        - Cost control: limit calls per user per day
+
+    sendgrid:
+      purpose: "Email notifications untuk critical reminders"
+      documentation: "https://docs.sendgrid.com/api-reference"
+      base_url: "https://api.sendgrid.com/v3"
+      authentication: "API Key"
+      rate_limits: "Based on plan tier"
+      key_endpoints:
+        - method: "POST"
+          path: "/mail/send"
+          purpose: "Send transactional emails"
+      integration_notes: |
+        - Templates: use SendGrid dynamic templates
+        - Fallback: log failure dan retry dengan exponential backoff
+
+    twilio:
+      purpose: "SMS notifications (optional, fallback untuk critical alerts)"
+      documentation: "https://www.twilio.com/docs/sms/api"
+      base_url: "https://api.twilio.com/2010-04-01"
+      authentication: "Account SID + Auth Token"
+      rate_limits: "Based on plan"
+      key_endpoints:
+        - method: "POST"
+          path: "/Accounts/{AccountSid}/Messages.json"
+          purpose: "Send SMS"
+      integration_notes: |
+        - Use sparingly (cost per SMS)
+        - Priority: critical health reminders only
+
+  core_workflows:
+    onboarding_flow:
+      description: "User registration dan pregnancy setup"
+      sequence: |
+        User -> Frontend: Submit onboarding form (name, email, password, EDD, allergies, preferences)
+        Frontend -> Backend: POST /api/auth/register
+        Backend -> Database: INSERT users, pregnancies
+        Backend -> Frontend: 201 Created + JWT token
+        Frontend: Store token, redirect ke dashboard
+
+    generate_nutrition_plan:
+      description: "Generate daily nutrition plan (rule-based)"
+      sequence: |
+        User -> Frontend: Click 'Generate Plan' (date, options)
+        Frontend -> Backend: POST /api/nutrition/generate {pregnancy_id, date, preferences}
+        Backend -> Planner Module: generatePlan(pregnancy, prefs, date)
+        Planner Module: Calculate trimester, fetch food_items, build meals array
+        Planner Module -> Backend: Return {meals[], total_calories}
+        Backend -> Database: INSERT nutrition_plans (optional save)
+        Backend -> Frontend: 200 OK {plan}
+        Frontend: Render plan UI, offer Save/Download PDF
+
+    reminder_dispatch:
+      description: "Background job mengirim daily reminders"
+      sequence: |
+        Scheduler: Trigger daily job (e.g., 8 AM)
+        Worker -> Database: SELECT reminders WHERE scheduled_at <= NOW() AND status = 'pending'
+        Worker: Loop through reminders
+        Worker -> Notification Service: Send push/email/SMS
+        Notification Service -> User Device: Deliver notification
+        Worker -> Database: UPDATE reminders SET status = 'sent'
+
+    offline_checklist_sync:
+      description: "User toggles checklist offline, sync when online"
+      sequence: |
+        User -> Frontend (offline): Toggle checklist item
+        Frontend: Persist change ke localStorage, mark dirty flag
+        [User back online]
+        Frontend: Detect online, read dirty items from localStorage
+        Frontend -> Backend: PATCH /api/measurements or /api/checklist {changes}
+        Backend -> Database: UPDATE measurement or checklist state
+        Backend -> Frontend: 200 OK {updated_state}
+        Frontend: Clear dirty flags, update UI
+
+  database_schema: |
+    -- Users table
+    CREATE TABLE users (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      name VARCHAR(255) NOT NULL,
+      email VARCHAR(255) UNIQUE NOT NULL,
+      password_hash VARCHAR(255) NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    -- Pregnancies table
+    CREATE TABLE pregnancies (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      edd DATE NOT NULL,
+      start_date DATE NOT NULL,
+      trimester INTEGER CHECK (trimester BETWEEN 1 AND 3),
+      metadata JSONB,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    -- Measurements table
+    CREATE TABLE measurements (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      pregnancy_id UUID NOT NULL REFERENCES pregnancies(id) ON DELETE CASCADE,
+      date DATE NOT NULL,
+      weight FLOAT,
+      notes TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    -- Food items table
+    CREATE TABLE food_items (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      name VARCHAR(255) NOT NULL,
+      calories FLOAT NOT NULL,
+      protein FLOAT,
+      fat FLOAT,
+      carbs FLOAT,
+      vitamins_json JSONB
+    );
+
+    -- Nutrition plans table
+    CREATE TABLE nutrition_plans (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      pregnancy_id UUID NOT NULL REFERENCES pregnancies(id) ON DELETE CASCADE,
+      date DATE NOT NULL,
+      meals_json JSONB NOT NULL,
+      total_calories FLOAT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    -- Reminders table
+    CREATE TABLE reminders (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      pregnancy_id UUID NOT NULL REFERENCES pregnancies(id) ON DELETE CASCADE,
+      type VARCHAR(50) NOT NULL CHECK (type IN ('vitamin', 'checklist', 'appointment')),
+      scheduled_at TIMESTAMP NOT NULL,
+      status VARCHAR(50) DEFAULT 'pending' CHECK (status IN ('pending', 'sent', 'failed'))
+    );
+
+    -- Notifications table
+    CREATE TABLE notifications (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      channel VARCHAR(50) NOT NULL CHECK (channel IN ('push', 'email', 'sms')),
+      payload_json JSONB NOT NULL,
+      status VARCHAR(50) NOT NULL CHECK (status IN ('sent', 'failed')),
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    -- Indexes
+    CREATE INDEX idx_pregnancies_user_id ON pregnancies(user_id);
+    CREATE INDEX idx_measurements_pregnancy_id ON measurements(pregnancy_id);
+    CREATE INDEX idx_nutrition_plans_pregnancy_id ON nutrition_plans(pregnancy_id);
+    CREATE INDEX idx_reminders_pregnancy_id ON reminders(pregnancy_id);
+    CREATE INDEX idx_reminders_scheduled_at ON reminders(scheduled_at);
+    CREATE INDEX idx_notifications_user_id ON notifications(user_id);
+
+  infrastructure_deployment:
+    infrastructure_as_code:
+      tool: "Terraform / Pulumi (optional untuk MVP)"
+      location: "infrastructure/"
+      approach: "Manual setup untuk MVP; IaC untuk production scaling"
+
+    deployment_strategy:
+      strategy: "Continuous deployment via Git push"
+      cicd_platform: "GitHub Actions / Vercel CI"
+      pipeline_configuration: ".github/workflows/deploy.yml"
+      details: |
+        - Frontend: Deploy ke Vercel (auto-deploy dari main branch)
+        - Backend API: Deploy ke Vercel Serverless Functions atau Cloud Run container
+        - Database: Managed PostgreSQL (Supabase / Neon / Cloud SQL)
+        - Workers: Deploy ke Cloud Run scheduled job atau standalone worker service
+
+    environments:
+      - name: "Development"
+        purpose: "Local development"
+        details: "SQLite database, local Node.js server, mock external APIs"
+      - name: "Staging"
+        purpose: "Preview dan testing sebelum production"
+        details: "PostgreSQL database (staging instance), deploy dari PR branches"
+      - name: "Production"
+        purpose: "Live user traffic"
+        details: "Managed PostgreSQL, CDN, monitoring alerts"
+
+    promotion_flow: |
+      Development (local) → PR/Preview (staging) → Main branch merge → Production deploy
+
+    rollback_strategy:
+      method: "Git revert + re-deploy previous commit"
+      trigger_conditions: "High error rate, critical bug detected"
+      rto: "< 15 minutes untuk rollback frontend/backend"
+
+  security:
+    authentication_authorization:
+      auth_method: "JWT tokens atau NextAuth session"
+      session_management: "Secure cookies (HttpOnly, Secure, SameSite=Strict)"
+      patterns:
+        - "All API endpoints check valid JWT/session"
+        - "User can only access own pregnancies and plans (row-level security checks)"
+
+    input_validation:
+      validation_library: "Zod / Yup"
+      validation_location: "API boundary (before business logic)"
+      rules:
+        - "All external inputs MUST be validated via schema"
+        - "Whitelist allowed fields, reject unknown properties"
+        - "Sanitize HTML input untuk text fields"
+
+    secrets_management:
+      development: "Environment variables (.env.local) - NOT committed to Git"
+      production: "Managed secrets service (Vercel Environment Variables / Cloud Secret Manager)"
+      code_requirements:
+        - "NEVER hardcode API keys atau secrets"
+        - "Access via process.env only"
+        - "No secrets in logs atau error messages"
+
+    data_protection:
+      encryption_at_rest: "Database-level encryption (managed by provider)"
+      encryption_in_transit: "HTTPS/TLS for all API calls"
+      pii_handling: "Minimize PII storage; separate health data with stricter access controls"
+      logging_restrictions: "Never log passwords, tokens, or sensitive health data"
+
+    api_security:
+      rate_limiting: "Rate limit per IP/user untuk prevent abuse (express-rate-limit)"
+      cors_policy: "Strict CORS - allow only frontend domain"
+      security_headers: "Helmet.js untuk security headers (CSP, X-Frame-Options, etc.)"
+      https_enforcement: "Redirect HTTP → HTTPS di production"
+
+    dependency_security:
+      scanning_tool: "npm audit / Snyk"
+      update_policy: "Monthly security patch reviews"
+      approval_process: "Review dependencies sebelum add ke package.json"
+
+  observability_monitoring:
+    logging:
+      library: "Winston / Pino"
+      format: "Structured JSON logs"
+      levels: "ERROR, WARN, INFO, DEBUG"
+      destinations: "Console (dev), Cloud Logging / Datadog (production)"
+
+    metrics:
+      tool: "Prometheus / Datadog / Vercel Analytics"
+      key_metrics:
+        - "API request rate dan latency"
+        - "Error rate (5xx, 4xx)"
+        - "Plan generation time"
+        - "Background job queue length"
+        - "Database query performance"
+
+    tracing:
+      tool: "OpenTelemetry / Datadog APM"
+      purpose: "Distributed tracing untuk debug planner latency dan LLM calls"
+
+    alerts:
+      conditions:
+        - "Error rate > 5% untuk 5 minutes"
+        - "Worker queue backlog > 1000 jobs"
+        - "API latency p95 > 2 seconds"
+      notification: "Email / Slack alerts ke on-call engineer"
+
+  operational_runbook:
+    staging_deployment: "Deploy each PR ke preview environment untuk manual QA"
+    backups:
+      schedule: "Nightly automated database backups"
+      retention: "7 days point-in-time recovery"
+      exports: "Weekly export nutrition_plans dan measurements ke S3"
+
+    common_tasks:
+      - task: "Restore database dari backup"
+        command: "pg_restore -d prenatal_db backup.sql"
+      - task: "Re-run missed reminders"
+        command: "node scripts/requeue-reminders.js --date=YYYY-MM-DD"
+      - task: "Revoke compromised token"
+        command: "node scripts/revoke-token.js --user_id=<UUID>"
+
+  recommendations_next_steps:
+    - "Implement rule-based planner sebagai standalone TypeScript module dengan unit tests dan JSON ruleset file"
+    - "Use PostgreSQL untuk production; SQLite untuk local dev only"
+    - "Implement reminders sebagai scheduled jobs di BullMQ + Redis worker"
+    - "Add Redis caching untuk food_items dan frequent queries"
+    - "Privacy & legal review sebelum integrate LLM atau clinical claims"
+    - "Generate IaC (Terraform) + docker-compose dev setup jika needed"
+    - "Produce UML sequence diagrams (Mermaid) untuk flows utama"
+    - "Setup monitoring dan alerting dari hari pertama"

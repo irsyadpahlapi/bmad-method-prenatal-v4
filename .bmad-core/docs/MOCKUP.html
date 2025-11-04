@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prenatal App - Mockup</title>
+  <style>
+    :root{--bg:#f7fafc;--card:#fff;--muted:#6b7280;--accent:#0ea5a4}
+    body{font-family: Inter, system-ui, sans-serif; background:var(--bg); margin:0}
+    .container{max-width:1000px;margin:24px auto;padding:16px}
+    header{display:flex;justify-content:space-between;align-items:center}
+    .nav a{margin-left:12px;color:#0b74ff;text-decoration:none}
+    .grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 1px 4px rgba(2,6,23,.06)}
+    .checklist li{margin:8px 0}
+    .plan-list li{margin:6px 0;padding:8px;border-radius:8px;background:#fbfdff}
+    .muted{color:var(--muted)}
+    .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;text-decoration:none}
+    @media(max-width:720px){.grid{grid-template-columns:1fr}.nav{display:none}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="display:flex;align-items:center;gap:12px"><div style="font-weight:700">Prenatal</div><div class="muted">— Smart Prenatal Tracking</div></div>
+      <nav class="nav">
+        <a href="#">Dashboard</a>
+        <a href="#">Generate</a>
+        <a href="#">Measurements</a>
+        <a href="#">Profile</a>
+      </nav>
+    </header>
+
+    <div class="grid">
+      <section>
+        <div class="card">
+          <h2>Halo, Siti 👋</h2>
+          <div class="muted">Trimester: <strong>2</strong> • EDD: 2026-01-05</div>
+          <div style="display:flex;justify-content:space-between;margin-top:12px;align-items:center">
+            <div>
+              <div class="muted">Next reminder</div>
+              <div style="font-weight:600">Take Iron • 08:00</div>
+            </div>
+            <a class="btn" href="#">Snooze</a>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Daily Checklist</h3>
+          <ul class="checklist">
+            <li><input type="checkbox" checked disabled> Multivitamin</li>
+            <li><input type="checkbox"> Iron</li>
+            <li><input type="checkbox"> 500ml extra water</li>
+          </ul>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Nutrition Snapshot (today)</h3>
+          <div class="muted">Total calories <strong>2200 kcal</strong></div>
+          <ul class="plan-list">
+            <li>Breakfast — Oatmeal + Milk (400 kcal)</li>
+            <li>Snack — Banana + Peanut butter (200 kcal)</li>
+            <li>Lunch — Rice + Fish + Veg (700 kcal)</li>
+          </ul>
+          <div style="margin-top:12px"><a class="btn" href="#">Generate Plan</a> <a href="#" style="margin-left:8px">Add Measurement</a></div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h3>Quick Stats</h3>
+          <div class="muted">Compliance</div>
+          <div style="height:12px;background:#eee;border-radius:8px;margin-top:8px"><div style="width:68%;height:100%;background:var(--accent);border-radius:8px"></div></div>
+          <div style="margin-top:12px" class="muted">Last measurement</div>
+          <div style="font-weight:600">68.0 kg — 2025-10-21</div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h3>Upcoming</h3>
+          <ul>
+            <li>Vitamin appointment — 2025-10-28</li>
+            <li>Lab test reminder — 2025-11-05</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>
